@@ -9,6 +9,7 @@ export function Field({
   required,
   error,
   hint,
+  labelClassName,
   className,
   children,
 }: {
@@ -17,29 +18,42 @@ export function Field({
   required?: boolean;
   error?: string;
   hint?: string;
+  labelClassName?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={className} data-invalid={error ? "true" : undefined}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-800">
+      <label
+        htmlFor={htmlFor}
+        className={cn(
+          "mb-1.5 block text-sm font-semibold text-slate-800",
+          labelClassName,
+        )}
+      >
         {label}
         {required && (
-          <span className="ml-0.5 text-rose-600" aria-hidden="true">
+          <span className="ml-0.5 text-rose-700" aria-hidden="true">
             *
           </span>
         )}
       </label>
-      {children}
-      {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="mt-1 text-sm text-rose-600">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="mt-1 text-xs text-slate-500">
-          {hint}
-        </p>
-      ) : null}
+      <div>
+        {children}
+        {error ? (
+          <p
+            id={`${htmlFor}-error`}
+            role="alert"
+            className="mt-1 text-sm text-rose-700"
+          >
+            {error}
+          </p>
+        ) : hint ? (
+          <p id={`${htmlFor}-hint`} className="mt-1 text-sm text-slate-600">
+            {hint}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -89,7 +103,7 @@ export function RadioGroup<T extends string>({
   onChange,
   error,
   required,
-  columns = 2,
+  hideLegend,
 }: {
   name: string;
   legend: string;
@@ -98,19 +112,25 @@ export function RadioGroup<T extends string>({
   onChange: (value: T) => void;
   error?: string;
   required?: boolean;
-  columns?: 1 | 2;
+  hideLegend?: boolean;
 }) {
   return (
     <fieldset data-invalid={error ? "true" : undefined}>
-      <legend className="mb-1.5 text-sm font-medium leading-relaxed text-slate-800">
+      <legend
+        className={cn(
+          hideLegend
+            ? "sr-only"
+            : "mb-2.5 text-base font-semibold leading-relaxed text-slate-900",
+        )}
+      >
         {legend}
         {required && (
-          <span className="ml-0.5 text-rose-600" aria-hidden="true">
+          <span className="ml-0.5 text-rose-700" aria-hidden="true">
             *
           </span>
         )}
       </legend>
-      <div className={columns === 2 ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
+      <div className={cn("grid gap-2", hideLegend ? "grid-cols-2" : "sm:grid-cols-2")}>
         {options.map((option) => {
           const checked = value === option.value;
           return (
@@ -119,8 +139,8 @@ export function RadioGroup<T extends string>({
               className={cn(
                 "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition",
                 checked
-                  ? "border-teal-600 bg-teal-50 text-teal-950"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
+                  ? "border-brand-600 bg-brand-50 text-brand-900"
+                  : "border-slate-400 bg-white text-slate-700 hover:border-slate-600",
               )}
             >
               <input
@@ -129,7 +149,7 @@ export function RadioGroup<T extends string>({
                 value={option.value}
                 checked={checked}
                 onChange={() => onChange(option.value)}
-                className="h-4 w-4 shrink-0 accent-teal-600"
+                className="h-4 w-4 shrink-0 accent-brand-600"
               />
               <span>{option.label}</span>
             </label>
@@ -137,7 +157,7 @@ export function RadioGroup<T extends string>({
         })}
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-rose-600">
+        <p role="alert" className="mt-1 text-sm text-rose-700">
           {error}
         </p>
       )}
@@ -162,7 +182,7 @@ export function CheckboxGroup<T extends string>({
 }) {
   return (
     <fieldset data-invalid={error ? "true" : undefined}>
-      <legend className="mb-1.5 text-sm font-medium text-slate-800">{legend}</legend>
+      <legend className="mb-2 text-sm font-semibold text-slate-800">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => {
           const checked = values.includes(option.value);
@@ -172,8 +192,8 @@ export function CheckboxGroup<T extends string>({
               className={cn(
                 "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition",
                 checked
-                  ? "border-teal-600 bg-teal-50 text-teal-950"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
+                  ? "border-brand-600 bg-brand-50 text-brand-900"
+                  : "border-slate-400 bg-white text-slate-700 hover:border-slate-600",
               )}
             >
               <input
@@ -182,7 +202,7 @@ export function CheckboxGroup<T extends string>({
                 value={option.value}
                 checked={checked}
                 onChange={() => onToggle(option.value)}
-                className="h-4 w-4 shrink-0 accent-teal-600"
+                className="h-4 w-4 shrink-0 accent-brand-600"
               />
               <span>{option.label}</span>
             </label>
@@ -190,7 +210,7 @@ export function CheckboxGroup<T extends string>({
         })}
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-rose-600">
+        <p role="alert" className="mt-1 text-sm text-rose-700">
           {error}
         </p>
       )}

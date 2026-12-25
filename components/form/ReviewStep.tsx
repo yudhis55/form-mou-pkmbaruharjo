@@ -6,6 +6,7 @@ import {
   programLabels,
 } from "@/lib/form-definition";
 import { totalPatients, type FormDraft } from "@/lib/form-draft";
+import { cardClass, cn } from "@/lib/ui";
 
 function ReviewCard({
   title,
@@ -17,14 +18,14 @@ function ReviewCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section className={cn(cardClass, "p-5 sm:p-6")}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-slate-900">{title}</h3>
+        <h2 className="text-base font-bold text-slate-900">{title}</h2>
         <button
           type="button"
           onClick={onEdit}
           aria-label={`Ubah ${title.toLowerCase()}`}
-          className="rounded-md px-3 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
+          className="rounded-lg px-3 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-50"
         >
           Ubah
         </button>
@@ -36,9 +37,12 @@ function ReviewCard({
 
 function Rows({ items }: { items: ReadonlyArray<readonly [string, string]> }) {
   return (
-    <dl className="space-y-2.5 text-sm">
+    <dl className="divide-y divide-slate-200 text-sm">
       {items.map(([label, value]) => (
-        <div key={label} className="grid gap-0.5 sm:grid-cols-[11rem_1fr] sm:gap-4">
+        <div
+          key={label}
+          className="grid gap-0.5 py-2 sm:grid-cols-[11rem_1fr] sm:gap-4"
+        >
           <dt className="text-slate-600">{label}</dt>
           <dd className="break-words font-medium text-slate-900">
             {value || "Belum diisi"}
@@ -71,9 +75,9 @@ export function ReviewStep({
   return (
     <>
       <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-        Laporan <strong>{periodLabel(draft.periodMonth, draft.periodYear)}</strong> belum
-        terkirim. Periksa dulu, karena setelah dikirim perubahan hanya bisa dilakukan
-        lewat admin Puskesmas.
+        Laporan <strong>{periodLabel(draft.periodMonth, draft.periodYear)}</strong>{" "}
+        belum terkirim. Periksa dulu, karena setelah dikirim perubahan hanya bisa
+        dilakukan lewat admin Puskesmas.
       </p>
 
       <ReviewCard title="Periode & identitas" onEdit={() => onEdit(0)}>

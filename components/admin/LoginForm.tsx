@@ -14,7 +14,10 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
   return (
     <form action={formAction} className="space-y-4">
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-800">
+        <label
+          htmlFor="email"
+          className="mb-1.5 block text-sm font-semibold text-slate-800"
+        >
           Email
         </label>
         <input
@@ -33,9 +36,9 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
       <div>
         <label
           htmlFor="password"
-          className="mb-1.5 block text-sm font-medium text-slate-800"
+          className="mb-1.5 block text-sm font-semibold text-slate-800"
         >
-          Kata Sandi
+          Kata sandi
         </label>
         <input
           id="password"
@@ -50,14 +53,17 @@ export function LoginForm({ disabled }: { disabled?: boolean }) {
         />
       </div>
       {state.error && (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+        >
           {state.error}
         </p>
       )}
       <button
         type="submit"
         disabled={disabled || pending}
-        className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-lg bg-brand-700 px-4 py-3 text-base font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Memproses…" : "Masuk"}
       </button>

@@ -37,16 +37,17 @@ import {
   type YesNo,
 } from "@/lib/form-draft";
 import { draftFieldErrors, submissionSchema } from "@/lib/schema";
-import { cn, primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
+import { cn, primaryButtonClass, secondaryButtonClass, cardClass } from "@/lib/ui";
 import { CheckboxGroup, Field, RadioGroup, SelectInput, TextInput } from "./fields";
+import { FormIntro } from "./FormIntro";
 import { IndicatorCard } from "./IndicatorCard";
 import { ReviewStep } from "./ReviewStep";
 
 const STEPS = [
-  { title: "Periode & identitas", short: "Identitas" },
-  { title: "Profil praktik", short: "Profil" },
-  { title: "Data pasien", short: "Pasien" },
-  { title: "Periksa & kirim", short: "Kirim" },
+  "Periode & identitas",
+  "Profil praktik",
+  "Data pasien",
+  "Periksa & kirim",
 ] as const;
 
 const LAST_STEP = STEPS.length - 1;
@@ -110,63 +111,42 @@ function loadInitialState(): InitialState {
   };
 }
 
-function StepProgress({
-  step,
-  onSelect,
-}: {
-  step: number;
-  onSelect: (step: number) => void;
-}) {
-  return (
-    <nav aria-label="Langkah pengisian">
-      <p className="text-sm font-medium text-slate-600">
-        Langkah {step + 1} dari {STEPS.length}
-      </p>
-      <ol className="mt-2 grid grid-cols-4 gap-2">
-        {STEPS.map((item, index) => (
-          <li key={item.title}>
-            <button
-              type="button"
-              disabled={index >= step}
-              aria-current={index === step ? "step" : undefined}
-              onClick={() => onSelect(index)}
-              className={cn(
-                "w-full border-t-4 pt-2 text-left text-xs font-semibold sm:text-sm",
-                index <= step ? "border-teal-700" : "border-slate-200",
-                index < step && "text-teal-800 hover:underline",
-                index === step && "text-slate-900",
-                index > step && "text-slate-500",
-              )}
-            >
-              {index < step && <span aria-hidden="true">✓ </span>}
-              {item.short}
-            </button>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
+type Notice = "restored" | "prefilled";
 
-function FormHeader() {
+const NOTICE_TEXT: Record<Notice, string> = {
+  restored: "Isian Anda sebelumnya dipulihkan. Silakan lanjutkan.",
+  prefilled:
+    "Data praktik diisi otomatis dari laporan sebelumnya. Pastikan masih sesuai.",
+};
+
+function Toast({ notice, onClose }: { notice: Notice; onClose: () => void }) {
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => closeRef.current(), 6000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   return (
-    <header className="bg-gradient-to-b from-teal-800 to-teal-700 text-white">
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-teal-100">
-          Puskesmas Baruharjo
-        </p>
-        <h1 className="mt-1 text-xl font-bold leading-snug sm:text-2xl">
-          Formulir Jejaring Praktik Mandiri
-        </h1>
-        <p className="mt-1 text-sm text-teal-50">
-          Monitoring capaian program prioritas · Diisi setiap bulan
-        </p>
+    <div className="no-print pointer-events-none fixed inset-x-0 top-4 z-20 flex justify-center px-4">
+      <div className="toast-in pointer-events-auto flex max-w-md items-center gap-2 rounded-lg bg-slate-900 py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg">
+        <p role="status">{NOTICE_TEXT[notice]}</p>
+        <button
+          type="button"
+          aria-label="Tutup pemberitahuan"
+          onClick={onClose}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-lg text-slate-300 hover:bg-slate-700 hover:text-white focus-visible:outline-white"
+        >
+          ×
+        </button>
       </div>
-    </header>
+    </div>
   );
 }
 
-function SectionCard({
+function FormSection({
   title,
   description,
   children,
@@ -176,23 +156,23 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-4 border-b border-slate-100 pb-3">
-        <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-        {description && (
-          <p className="mt-1 text-sm leading-relaxed text-slate-600">{description}</p>
-        )}
-      </div>
-      {children}
+    <section className={cn(cardClass, "p-5 sm:p-6")}>
+      <h2 className="text-base font-bold text-slate-900">{title}</h2>
+      {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+      <div className="mt-5 space-y-5">{children}</div>
     </section>
   );
 }
 
-function QuestionCard({ children }: { children: ReactNode }) {
+function Question({ children }: { children: ReactNode }) {
+  return <div className={cn(cardClass, "space-y-4 p-5 sm:p-6")}>{children}</div>;
+}
+
+function FormFooter() {
   return (
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      {children}
-    </section>
+    <footer className="no-print px-4 pb-6 text-center text-xs text-slate-600">
+      © {new Date().getFullYear()} Formulir Jejaring Puskesmas Baruharjo
+    </footer>
   );
 }
 
@@ -204,61 +184,58 @@ function SuccessView({
   onReset: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col">
-      <FormHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
-        <div className="rounded-xl border border-teal-200 bg-white p-6 text-center shadow-sm sm:p-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-teal-100 text-teal-700">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              className="h-8 w-8"
-              aria-hidden="true"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="mt-4 text-xl font-bold text-slate-900">
-            Laporan berhasil dikirim
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Terima kasih. Data capaian praktik Anda sudah tersimpan.
-          </p>
-          <dl className="mx-auto mt-5 grid max-w-md gap-2 rounded-lg bg-slate-50 p-4 text-left text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Praktik</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {submission.facilityName}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Periode</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {submission.period}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Total pasien</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {submission.total} pasien
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-4 text-xs text-slate-500">
-            Jika perlu revisi laporan, hubungi admin Puskesmas Baruharjo.
-          </p>
-          <button
-            type="button"
-            onClick={onReset}
-            className={cn(primaryButtonClass, "mt-6 px-5 py-2.5")}
+    <>
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
+        <div className={cn(cardClass, "p-6 sm:p-8")}>
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-800"
           >
-            Isi laporan untuk periode lain
-          </button>
+            ✓
+          </span>
+          <h1 role="status" className="mt-4 text-2xl font-bold text-slate-900">
+            Laporan terkirim
+          </h1>
+          <p className="mt-1 text-slate-600">
+            Terima kasih. Puskesmas Baruharjo sudah menerima laporan Anda.
+          </p>
+          <dl className="mt-6 divide-y divide-slate-200 border-y border-slate-200 text-sm">
+            {[
+              ["Nama praktik", submission.facilityName],
+              ["Periode laporan", submission.period],
+              ["Jumlah pasien", `${submission.total} pasien`],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-6 py-3">
+                <dt className="shrink-0 text-slate-600">{label}</dt>
+                <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-sm text-slate-600">
+            Ada data yang perlu diperbaiki? Hubungi admin Puskesmas Baruharjo.
+          </p>
+          <div className="no-print mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={onReset}
+              className={cn(primaryButtonClass, "px-5 py-3")}
+            >
+              Isi laporan periode lain
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className={cn(secondaryButtonClass, "px-5 py-3")}
+            >
+              Cetak bukti
+            </button>
+          </div>
         </div>
       </main>
-    </div>
+      <FormFooter />
+    </>
   );
 }
 
@@ -267,10 +244,11 @@ export function FormMou() {
   const [draft, setDraft] = useState<FormDraft>(initial.draft);
   const [pristine, setPristine] = useState(initial.draft);
   const [step, setStep] = useState(initial.step);
-  const [notice, setNotice] = useState<"restored" | "prefilled" | null>(
+  const [notice, setNotice] = useState<Notice | null>(
     initial.restored ? "restored" : initial.prefilled ? "prefilled" : null,
   );
   const [checkedSteps, setCheckedSteps] = useState<readonly number[]>([]);
+  const [touchedFields, setTouchedFields] = useState<ReadonlySet<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<SubmittedInfo | null>(null);
@@ -293,7 +271,9 @@ export function FormMou() {
 
   const validation = useMemo(() => validateDraft(draft), [draft]);
   const errorFor = (path: string) =>
-    checkedSteps.includes(stepOfField(path)) ? validation.errors[path] : undefined;
+    checkedSteps.includes(stepOfField(path)) || touchedFields.has(path)
+      ? validation.errors[path]
+      : undefined;
   const stepErrorCount = checkedSteps.includes(step)
     ? Object.keys(validation.errors).filter((path) => stepOfField(path) === step).length
     : 0;
@@ -467,6 +447,7 @@ export function FormMou() {
     setPristine(next);
     setStep(0);
     setCheckedSteps([]);
+    setTouchedFields(new Set());
     setServerError(null);
     showStepTop();
   }
@@ -557,69 +538,31 @@ export function FormMou() {
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <FormHeader />
-
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 py-6 sm:py-8">
-        <StepProgress step={step} onSelect={goToStep} />
-
-        {notice && step === 0 && (
-          <p className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950">
-            {notice === "restored"
-              ? "Isian Anda sebelumnya dipulihkan. Silakan lanjutkan."
-              : "Data praktik diisi otomatis dari laporan sebelumnya. Pastikan masih sesuai."}
-          </p>
+    <>
+      {notice && <Toast notice={notice} onClose={() => setNotice(null)} />}
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-6 sm:py-8">
+        {step === 0 ? (
+          <FormIntro headingRef={headingRef} />
+        ) : (
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl font-bold text-slate-900 outline-none"
+          >
+            {STEPS[step]}
+          </h1>
         )}
-
-        {step === 0 && (
-          <section className="text-sm leading-relaxed text-slate-700">
-            <p>
-              Yth. Bapak/Ibu, mohon mengisi capaian pelayanan program prioritas di praktik
-              Anda. Siapkan <strong>daftar pasien bulan laporan</strong> dan{" "}
-              <strong>kode faskes DFO V2</strong> jika sudah terdaftar. Isian tersimpan
-              otomatis di perangkat ini.
-            </p>
-            <details className="mt-2">
-              <summary className="cursor-pointer py-1 font-medium text-teal-800">
-                Baca pengantar lengkap
-              </summary>
-              <div className="mt-2 space-y-2">
-                <p>
-                  Yth. Bapak/Ibu dari Praktik Mandiri Dokter/Bidan/Perawat yang
-                  berjejaring dengan Puskesmas Baruharjo.
-                </p>
-                <p>
-                  Sehubungan dengan monitoring data capaian indikator klinik pratama dan
-                  praktik mandiri dokter yang berjejaring dengan Puskesmas Baruharjo untuk
-                  penguatan pelayanan program prioritas (Pelayanan Kesehatan Ibu dan Bayi,
-                  Imunisasi, AIDS, TB, Malaria, Hipertensi, DM, Skrining Kesehatan) sesuai
-                  rancangan Renstra Kementerian Kesehatan 2025–2029, mohon perkenan
-                  Bapak/Ibu untuk mengisi data di bawah ini dengan sebenar-benarnya.
-                </p>
-                <p>
-                  Pengisian data dari klinik pratama dan praktik mandiri dokter Bapak/Ibu
-                  akan sangat berkontribusi dalam mendukung capaian renstra baik di
-                  tingkat kab/kota, provinsi dan nasional. Tentunya capaian ini juga akan
-                  menjadi masukan bagi penguatan jejaring ke depan dalam mendukung capaian
-                  program prioritas nasional.
-                </p>
-                <p>Terima kasih. Salam sehat.</p>
-              </div>
-            </details>
-          </section>
-        )}
-
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-xl font-bold text-slate-900 outline-none"
-        >
-          {STEPS[step].title}
-        </h2>
 
         <form
           noValidate
           onSubmit={handleSubmit}
+          onBlur={(event) => {
+            // Format yang salah langsung diberi tahu; kolom kosong menunggu tombol Lanjut.
+            const field = event.target;
+            if (field instanceof HTMLInputElement && field.id && field.value) {
+              setTouchedFields((previous) => new Set(previous).add(field.id));
+            }
+          }}
           onKeyDown={(event) => {
             // Enter di kolom isian tidak boleh memindahkan langkah atau mengirim laporan.
             if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
@@ -630,11 +573,11 @@ export function FormMou() {
         >
           {step === 0 && (
             <>
-              <SectionCard
+              <FormSection
                 title="Periode laporan"
                 description="Pilih bulan pelayanan yang dilaporkan, bukan bulan saat Anda mengisi."
               >
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-[3fr_2fr] gap-3 sm:grid-cols-2 sm:gap-4">
                   <Field
                     label="Bulan"
                     htmlFor="periodMonth"
@@ -683,16 +626,15 @@ export function FormMou() {
                     {period} belum berjalan. Pastikan bulan laporan sudah benar.
                   </p>
                 )}
-              </SectionCard>
+              </FormSection>
 
-              <SectionCard title="Identitas pengisi">
-                <div className="grid gap-4 sm:grid-cols-2">
+              <FormSection title="Identitas pengisi">
+                <div className="space-y-4">
                   <Field
-                    label="Nama"
+                    label="Nama lengkap pengisi"
                     htmlFor="respondentName"
                     required
                     error={errorFor("respondentName")}
-                    className="sm:col-span-2"
                   >
                     <TextInput
                       id="respondentName"
@@ -700,11 +642,10 @@ export function FormMou() {
                       onChange={(event) => update("respondentName", event.target.value)}
                       error={errorFor("respondentName")}
                       autoComplete="name"
-                      placeholder="Nama lengkap pengisi laporan"
                     />
                   </Field>
                   <Field
-                    label="Nomor HP yang bisa dihubungi"
+                    label="Nomor HP"
                     htmlFor="phone"
                     required
                     error={errorFor("phone")}
@@ -717,7 +658,8 @@ export function FormMou() {
                       onChange={(event) => update("phone", event.target.value)}
                       error={errorFor("phone")}
                       autoComplete="tel"
-                      placeholder="08xxxxxxxxxx"
+                      placeholder="Contoh: 081234567890"
+                      className="sm:max-w-xs"
                     />
                   </Field>
                   <Field
@@ -765,13 +707,13 @@ export function FormMou() {
                     />
                   </Field>
                 </div>
-              </SectionCard>
+              </FormSection>
             </>
           )}
 
           {step === 1 && (
             <>
-              <QuestionCard>
+              <Question>
                 <RadioGroup
                   name="facilityType"
                   legend="Jenis FPKTP"
@@ -802,14 +744,15 @@ export function FormMou() {
                     />
                   </Field>
                 )}
-              </QuestionCard>
+              </Question>
 
-              <QuestionCard>
+              <Question>
                 <Field
                   label="Nama klinik/praktik mandiri"
                   htmlFor="facilityName"
                   required
                   error={errorFor("facilityName")}
+                  labelClassName="text-base!"
                   hint="Gunakan nama yang sama setiap bulan agar laporan mudah direkap."
                 >
                   <TextInput
@@ -817,12 +760,12 @@ export function FormMou() {
                     value={draft.facilityName}
                     onChange={(event) => update("facilityName", event.target.value)}
                     error={errorFor("facilityName")}
-                    placeholder="Nama klinik/praktik mandiri"
+                    placeholder="Contoh: Praktik Mandiri Bidan Siti"
                   />
                 </Field>
-              </QuestionCard>
+              </Question>
 
-              <QuestionCard>
+              <Question>
                 <RadioGroup
                   name="dfoRegistered"
                   legend="Apakah praktik Anda sudah teregistrasi di DFO V2?"
@@ -835,13 +778,13 @@ export function FormMou() {
                   onChange={setDfoRegistered}
                   error={errorFor("dfoRegistered")}
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-slate-600">
                   Cek registrasi di{" "}
                   <a
                     href="https://dfo.kemkes.go.id/v2"
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-teal-700 underline underline-offset-2"
+                    className="font-medium text-brand-700 underline underline-offset-2"
                   >
                     dfo.kemkes.go.id/v2
                   </a>
@@ -871,9 +814,9 @@ export function FormMou() {
                     />
                   </Field>
                 )}
-              </QuestionCard>
+              </Question>
 
-              <QuestionCard>
+              <Question>
                 <RadioGroup
                   name="hasPks"
                   legend="Apakah praktik Anda memiliki dokumen perjanjian kerja sama (PKS) dengan Puskesmas di wilayah kerja terkait program prioritas?"
@@ -899,9 +842,9 @@ export function FormMou() {
                     error={errorFor("pksPrograms")}
                   />
                 )}
-              </QuestionCard>
+              </Question>
 
-              <QuestionCard>
+              <Question>
                 <RadioGroup
                   name="reportsScreening"
                   legend="Apakah praktik Anda menyampaikan laporan skrining program prioritas ke Puskesmas, baik manual maupun elektronik?"
@@ -927,9 +870,9 @@ export function FormMou() {
                     error={errorFor("screeningPrograms")}
                   />
                 )}
-              </QuestionCard>
+              </Question>
 
-              <QuestionCard>
+              <Question>
                 <RadioGroup
                   name="reportsManagement"
                   legend="Apakah praktik Anda menyampaikan laporan tatalaksana (edukasi, pengobatan, dan/atau rujukan) program prioritas ke Puskesmas, baik manual maupun elektronik?"
@@ -955,37 +898,44 @@ export function FormMou() {
                     error={errorFor("managementPrograms")}
                   />
                 )}
-              </QuestionCard>
+              </Question>
             </>
           )}
 
           {step === 2 && (
             <>
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-700">
-                <p>
-                  Isi pasien yang dilayani pada <strong>{period}</strong> saja, bukan
-                  daftar kumulatif.
+                <p className="max-w-xl leading-relaxed">
+                  Untuk tiap indikator, pilih apakah ada pasien yang dilayani pada{" "}
+                  <strong>{period}</strong>. Isi pasien bulan itu saja, bukan daftar
+                  kumulatif.
                 </p>
                 <p className="font-semibold tabular-nums" aria-live="polite">
                   {answeredCount} dari {INDICATORS.length} indikator terisi
                 </p>
               </div>
-              {INDICATORS.map((indicator, index) => (
-                <IndicatorCard
-                  key={indicator.key}
-                  index={index}
-                  indicator={indicator}
-                  value={draft.indicators[indicator.key]}
-                  err={errorFor}
-                  period={period}
-                  onAnswer={(hasPatients) => answerIndicator(indicator.key, hasPatients)}
-                  onAddPatient={() => addPatient(indicator.key)}
-                  onChangePatient={(patientId, patch) =>
-                    changePatient(indicator.key, patientId, patch)
-                  }
-                  onRemovePatient={(patientId) => removePatient(indicator.key, patientId)}
-                />
-              ))}
+              <div className="space-y-4">
+                {INDICATORS.map((indicator, index) => (
+                  <IndicatorCard
+                    key={indicator.key}
+                    index={index}
+                    indicator={indicator}
+                    value={draft.indicators[indicator.key]}
+                    err={errorFor}
+                    period={period}
+                    onAnswer={(hasPatients) =>
+                      answerIndicator(indicator.key, hasPatients)
+                    }
+                    onAddPatient={() => addPatient(indicator.key)}
+                    onChangePatient={(patientId, patch) =>
+                      changePatient(indicator.key, patientId, patch)
+                    }
+                    onRemovePatient={(patientId) =>
+                      removePatient(indicator.key, patientId)
+                    }
+                  />
+                ))}
+              </div>
             </>
           )}
 
@@ -1010,7 +960,7 @@ export function FormMou() {
             </p>
           )}
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 pt-1">
             {step > 0 ? (
               <button
                 type="button"
@@ -1021,7 +971,13 @@ export function FormMou() {
                 Kembali
               </button>
             ) : (
-              <span />
+              <button
+                type="button"
+                onClick={handleClearForm}
+                className="rounded-lg px-1 py-3 text-sm font-medium text-slate-600 underline underline-offset-4 hover:text-slate-900"
+              >
+                Kosongkan formulir
+              </button>
             )}
             <button
               type="submit"
@@ -1031,17 +987,6 @@ export function FormMou() {
               {step < LAST_STEP ? "Lanjut" : submitting ? "Mengirim…" : "Kirim laporan"}
             </button>
           </div>
-
-          <p className="text-center">
-            <button
-              type="button"
-              onClick={handleClearForm}
-              disabled={submitting}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
-            >
-              Kosongkan formulir
-            </button>
-          </p>
 
           <datalist id="position-suggestions">
             {POSITION_SUGGESTIONS.map((position) => (
@@ -1055,10 +1000,7 @@ export function FormMou() {
           </datalist>
         </form>
       </main>
-
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
-        Puskesmas Baruharjo · Formulir jejaring program prioritas
-      </footer>
-    </div>
+      <FormFooter />
+    </>
   );
 }

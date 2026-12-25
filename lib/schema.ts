@@ -15,7 +15,7 @@ const requiredText = (max: number, requiredMessage: string) =>
 const patientSchema = z.object({
   name: requiredText(150, "Nama pasien wajib diisi."),
   age: z
-    .number({ error: "Umur wajib diisi dengan angka." })
+    .number({ error: "Umur wajib diisi." })
     .int("Umur harus bilangan bulat.")
     .min(0, "Umur tidak boleh negatif.")
     .max(150, "Umur maksimal 150."),

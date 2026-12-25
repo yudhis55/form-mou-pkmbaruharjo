@@ -1,6 +1,6 @@
 import type { INDICATORS } from "@/lib/form-definition";
 import type { IndicatorDraft, PatientDraft } from "@/lib/form-draft";
-import { cn } from "@/lib/ui";
+import { cardClass, cn } from "@/lib/ui";
 import { Field, RadioGroup, SelectInput, TextInput } from "./fields";
 
 type IndicatorDefinition = (typeof INDICATORS)[number];
@@ -40,40 +40,22 @@ export function IndicatorCard({
     address: err(`${basePath}.patients.${rowIndex}.address`),
   }));
   const answer = value.zero ? "tidak" : value.patients.length > 0 ? "ada" : "";
-  const hasError =
-    Boolean(indicatorError) ||
-    rowErrors.some((row) => row.name || row.age || row.address);
 
   return (
-    <article
-      className={cn(
-        "rounded-xl border bg-white p-4 shadow-sm sm:p-5",
-        hasError ? "border-rose-400" : "border-slate-200",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
+    <article className={cn(cardClass, "p-5 sm:p-6")}>
+      <div className="space-y-4">
         <div>
-          <h3 className="text-base font-semibold leading-snug text-slate-900">
+          <h2 className="text-base font-bold leading-snug text-slate-900">
             {index + 1}. {indicator.short}
-          </h3>
+          </h2>
           <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
             {indicator.label}
           </p>
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
-            answer ? "bg-teal-100 text-teal-900" : "bg-amber-100 text-amber-900",
-          )}
-        >
-          {answer ? `${value.zero ? 0 : value.patients.length} pasien` : "Belum diisi"}
-        </span>
-      </div>
-
-      <div className="mt-4">
         <RadioGroup
           name={`answer-${indicator.key}`}
-          legend={`Ada pasien yang dilayani pada ${period}?`}
+          legend={`${indicator.short}: ada pasien yang dilayani pada ${period}?`}
+          hideLegend
           required
           value={answer}
           options={[
@@ -86,7 +68,7 @@ export function IndicatorCard({
       </div>
 
       {answer === "ada" && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-5 space-y-3">
           {value.patients.map((patient, rowIndex) => {
             const rowError = rowErrors[rowIndex];
             const nameId = `patient-${patient.id}-name`;
@@ -94,12 +76,9 @@ export function IndicatorCard({
             const unitId = `patient-${patient.id}-unit`;
             const addressId = `patient-${patient.id}-address`;
             return (
-              <div
-                key={patient.id}
-                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div key={patient.id} className="rounded-lg bg-slate-50 p-4">
+                <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,1fr)_5.5rem_7.5rem]">
+                  <p className="text-sm font-bold text-slate-900">
                     Pasien {rowIndex + 1}
                   </p>
                   <button
@@ -110,36 +89,30 @@ export function IndicatorCard({
                       onRemovePatient(patient.id);
                     }}
                     aria-label={`Hapus pasien ${rowIndex + 1}`}
-                    className="-my-1 rounded-md px-2 py-1.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                    className="-my-1 -mr-2 justify-self-end rounded-lg px-2 py-1.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 sm:col-span-2"
                   >
                     Hapus
                   </button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-12">
                   <Field
                     label="Nama pasien"
                     htmlFor={nameId}
                     required
                     error={rowError.name}
-                    className="sm:col-span-6"
+                    className="col-span-2 sm:col-span-1"
                   >
                     <TextInput
                       id={nameId}
                       value={patient.name}
                       onChange={(event) =>
-                        onChangePatient(patient.id, { name: event.target.value })
+                        onChangePatient(patient.id, {
+                          name: event.target.value,
+                        })
                       }
                       error={rowError.name}
-                      placeholder="Nama lengkap pasien"
+                      placeholder="Nama lengkap"
                     />
                   </Field>
-                  <Field
-                    label="Umur"
-                    htmlFor={ageId}
-                    required
-                    error={rowError.age}
-                    className="sm:col-span-3"
-                  >
+                  <Field label="Umur" htmlFor={ageId} required error={rowError.age}>
                     <TextInput
                       id={ageId}
                       type="number"
@@ -152,10 +125,9 @@ export function IndicatorCard({
                         onChangePatient(patient.id, { age: event.target.value })
                       }
                       error={rowError.age}
-                      placeholder="Angka"
                     />
                   </Field>
-                  <Field label="Satuan" htmlFor={unitId} className="sm:col-span-3">
+                  <Field label="Satuan" htmlFor={unitId}>
                     <SelectInput
                       id={unitId}
                       value={patient.ageUnit}
@@ -174,21 +146,23 @@ export function IndicatorCard({
                     htmlFor={addressId}
                     required
                     error={rowError.address}
-                    className="sm:col-span-12"
+                    className="col-span-2 sm:col-span-3"
                   >
                     <TextInput
                       id={addressId}
                       value={patient.address}
                       onChange={(event) =>
-                        onChangePatient(patient.id, { address: event.target.value })
+                        onChangePatient(patient.id, {
+                          address: event.target.value,
+                        })
                       }
                       error={rowError.address}
-                      placeholder="Desa/Kelurahan, RT/RW, kecamatan"
+                      placeholder="Desa, RT/RW, kecamatan"
                     />
                   </Field>
                 </div>
                 {indicator.key === "imunisasi" && isOlderThanInfant(patient) && (
-                  <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     Indikator ini untuk bayi 0–11 bulan. Periksa kembali umur dan
                     satuannya.
                   </p>
@@ -197,14 +171,17 @@ export function IndicatorCard({
             );
           })}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onAddPatient}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-teal-600 bg-white px-4 py-2.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-50"
+              className="rounded-lg border border-brand-700 bg-white px-4 py-2.5 text-sm font-semibold text-brand-800 transition hover:bg-brand-50"
             >
-              + Tambah pasien lain
+              + Tambah pasien
             </button>
+            <p className="text-sm font-semibold tabular-nums text-slate-700">
+              Jumlah: {value.patients.length} pasien
+            </p>
           </div>
         </div>
       )}

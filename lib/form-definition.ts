@@ -59,54 +59,63 @@ export type IndicatorKey = (typeof INDICATOR_KEYS)[number];
 
 export const INDICATORS: ReadonlyArray<{
   key: IndicatorKey;
+  abbr: string;
   short: string;
   label: string;
   defaultAgeUnit: AgeUnit;
 }> = [
   {
     key: "ht",
+    abbr: "HT",
     short: "Hipertensi (HT)",
     label: "Capaian penderita HT mendapatkan pelayanan sesuai standar",
     defaultAgeUnit: "tahun",
   },
   {
     key: "dm",
+    abbr: "DM",
     short: "Diabetes Melitus (DM)",
     label: "Capaian penderita DM mendapatkan pelayanan sesuai standar",
     defaultAgeUnit: "tahun",
   },
   {
     key: "tb",
+    abbr: "TB",
     short: "TB Paru",
     label: "Capaian penderita TB Paru yang ditemukan dan diobati sesuai standar",
     defaultAgeUnit: "tahun",
   },
   {
     key: "odhiv",
+    abbr: "ODHIV",
     short: "ODHIV (ARV)",
     label: "Capaian penderita ODHIV mendapatkan ARV sesuai standar",
     defaultAgeUnit: "tahun",
   },
   {
     key: "anc",
+    abbr: "ANC",
     short: "Ibu Hamil (ANC)",
     label: "Capaian bumil mendapatkan pelayanan ANC sesuai standar",
     defaultAgeUnit: "tahun",
   },
   {
     key: "imunisasi",
+    abbr: "Imunisasi",
     short: "Imunisasi Bayi 0–11 Bulan",
     label: "Capaian bayi 0-11 bulan mendapatkan imunisasi dasar lengkap",
     defaultAgeUnit: "bulan",
   },
   {
     key: "malaria",
+    abbr: "Malaria",
     short: "Suspek Malaria",
     label: "Capaian penderita suspek malaria mendapatkan pemeriksaan lab",
     defaultAgeUnit: "tahun",
   },
   {
     key: "ckg",
+    abbr: "CKG",
     short: "Skrining Kesehatan (CKG)",
     label: "Capaian screening kesehatan (CKG)",
     defaultAgeUnit: "tahun",

@@ -1,5 +1,6 @@
 import "server-only";
-import { INDICATOR_KEYS, type IndicatorKey } from "./form-definition";
+import { INDICATOR_KEYS, periodLabel, type IndicatorKey } from "./form-definition";
+import { shiftMonth, type MonthPeriod } from "./period";
 import { createAdminClient } from "./supabase/admin";
 
 export type SubmissionRow = {
@@ -41,6 +42,7 @@ export type SubmissionFilters = {
   year?: number;
   month?: number;
   q?: string;
+  fromYear?: number;
 };
 
 export type SubmissionWithCounts = {
@@ -125,6 +127,8 @@ async function fetchSubmissionRows(filters: SubmissionFilters): Promise<Submissi
   for (let from = 0; ; from += PAGE_SIZE) {
     let query = supabase.from("submissions").select(SUBMISSION_COLUMNS);
     if (filters.year !== undefined) query = query.eq("period_year", filters.year);
+    if (filters.fromYear !== undefined)
+      query = query.gte("period_year", filters.fromYear);
     if (filters.month !== undefined) query = query.eq("period_month", filters.month);
     if (filters.q !== undefined) {
       const term = filters.q;
@@ -189,6 +193,40 @@ export async function fetchSubmissionsWithCounts(
   return { submissions, counts };
 }
 
+export type TrendPoint = IndicatorCounts & {
+  key: string;
+  label: string;
+  reports: number;
+};
+
+export async function fetchMonthlyTrend(
+  end: MonthPeriod,
+  monthCount = 12,
+): Promise<TrendPoint[]> {
+  const months = Array.from({ length: monthCount }, (_, index) =>
+    shiftMonth(end, index - monthCount + 1),
+  );
+  const rows = await fetchSubmissionRows({ fromYear: months[0].year });
+  const inRange = rows.filter((row) =>
+    months.some(
+      ({ year, month }) => row.period_year === year && row.period_month === month,
+    ),
+  );
+  const counts = await fetchIndicatorCounts(inRange.map((row) => row.id));
+
+  return months.map(({ year, month }) => {
+    const reports = inRange.filter(
+      (row) => row.period_year === year && row.period_month === month,
+    );
+    return {
+      ...sumCounts(reports.map((row) => counts.get(row.id) ?? EMPTY_COUNTS)),
+      key: `${year}-${month}`,
+      label: periodLabel(month, year),
+      reports: reports.length,
+    };
+  });
+}
+
 async function fetchPatientsForSubmissions(ids: string[]): Promise<PatientRow[]> {
   if (ids.length === 0) return [];
 
@@ -231,9 +269,7 @@ export async function fetchSubmissionDetail(
   return { submission, patients };
 }
 
-export async function fetchExportData(
-  filters: SubmissionFilters,
-): Promise<ExportData> {
+export async function fetchExportData(filters: SubmissionFilters): Promise<ExportData> {
   const submissions = await fetchSubmissionRows(filters);
   const patients = await fetchPatientsForSubmissions(submissions.map((item) => item.id));
   return { submissions, patients };

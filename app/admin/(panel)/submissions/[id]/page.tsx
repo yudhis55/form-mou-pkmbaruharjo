@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteSubmissionButton } from "@/components/admin/DeleteSubmissionButton";
+import { PrintButton } from "@/components/admin/PrintButton";
 import {
   INDICATORS,
   facilityTypeLabel,
@@ -16,15 +17,31 @@ import {
   type PatientRow,
   type SubmissionDetail,
 } from "@/lib/submissions";
+import { periodToParam } from "@/lib/period";
+import { cardClass, cn } from "@/lib/ui";
 
-function DetailItem({ label, children }: { label: string; children: ReactNode }) {
+function DetailSection({
+  title,
+  items,
+}: {
+  title: string;
+  items: ReadonlyArray<readonly [string, ReactNode]>;
+}) {
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-        {label}
-      </dt>
-      <dd className="mt-0.5 text-sm text-slate-900">{children}</dd>
-    </div>
+    <section className={cn(cardClass, "p-5 sm:p-6 print:p-0")}>
+      <h2 className="text-base font-bold text-slate-900">{title}</h2>
+      <dl className="mt-2 divide-y divide-slate-200 text-sm">
+        {items.map(([label, value]) => (
+          <div
+            key={label}
+            className="grid gap-0.5 py-2 sm:grid-cols-[13rem_1fr] sm:gap-4 print:grid-cols-[13rem_1fr]"
+          >
+            <dt className="text-slate-600">{label}</dt>
+            <dd className="break-words font-medium text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -68,148 +85,147 @@ export default async function SubmissionDetailPage({
     patientsByIndicator.set(patient.indicator, list);
   }
 
+  const backHref = `/admin?periode=${periodToParam({
+    year: submission.period_year,
+    month: submission.period_month,
+  })}`;
+  const programAnswer = (answer: boolean, programs: string[]) =>
+    answer ? `Ya: ${programLabels(programs)}` : "Tidak";
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/admin"
-            className="text-sm font-medium text-teal-700 hover:underline"
-          >
-            ← Kembali ke rekap
-          </Link>
-          <h1 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
-            {submission.facility_name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Periode {periodLabel(submission.period_month, submission.period_year)} ·
-            Dikirim {formatDateTime(submission.created_at)}
-          </p>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={backHref}
+          className="text-sm font-semibold text-brand-800 hover:underline"
+        >
+          ← Kembali ke rekap
+        </Link>
+        <div className="flex gap-2">
+          <PrintButton />
+          <DeleteSubmissionButton id={submission.id} redirectTo={backHref} />
         </div>
-        <DeleteSubmissionButton
-          id={submission.id}
-          redirectTo="/admin"
-          variant="detail"
-        />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-teal-700">
-            Identitas Responden
-          </h2>
-          <dl className="mt-3 grid gap-3">
-            <DetailItem label="Nama">{submission.respondent_name}</DetailItem>
-            <DetailItem label="Nomor HP">{submission.phone}</DetailItem>
-            <DetailItem label="Jabatan">{submission.job_title}</DetailItem>
-          </dl>
-        </section>
+      <header>
+        <p className="text-sm font-semibold text-brand-800">
+          Laporan {periodLabel(submission.period_month, submission.period_year)}
+          <span className="hidden print:inline">, Puskesmas Baruharjo</span>
+        </p>
+        <h1 className="mt-0.5 break-words text-2xl font-bold tracking-tight text-slate-900">
+          {submission.facility_name}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Dikirim {formatDateTime(submission.created_at)}
+        </p>
+      </header>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-teal-700">
-            Profil Praktik
-          </h2>
-          <dl className="mt-3 grid gap-3">
-            <DetailItem label="Jenis FPKTP">
-              {facilityTypeLabel(submission.facility_type, submission.facility_type_other)}
-            </DetailItem>
-            <DetailItem label="Nama Klinik/Praktik">
-              {submission.facility_name}
-            </DetailItem>
-            <DetailItem label="Provinsi">{submission.province}</DetailItem>
-            <DetailItem label="Kab/Kota">{submission.city}</DetailItem>
-          </dl>
-        </section>
+      <DetailSection
+        title="Identitas pengisi"
+        items={[
+          ["Nama", submission.respondent_name],
+          ["Jabatan", submission.job_title],
+          ["Nomor HP", submission.phone],
+          ["Lokasi praktik", `${submission.city}, ${submission.province}`],
+        ]}
+      />
+      <DetailSection
+        title="Profil praktik"
+        items={[
+          ["Nama praktik", submission.facility_name],
+          [
+            "Jenis FPKTP",
+            facilityTypeLabel(submission.facility_type, submission.facility_type_other),
+          ],
+          [
+            "Teregistrasi DFO V2",
+            submission.dfo_registered
+              ? `Ya, kode faskes ${submission.dfo_code ?? "-"}`
+              : "Belum",
+          ],
+          [
+            "PKS dengan Puskesmas",
+            programAnswer(submission.has_pks, submission.pks_programs),
+          ],
+          [
+            "Laporan skrining",
+            programAnswer(submission.reports_screening, submission.screening_programs),
+          ],
+          [
+            "Laporan tatalaksana",
+            programAnswer(
+              submission.reports_management,
+              submission.management_programs,
+            ),
+          ],
+        ]}
+      />
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-teal-700">
-            Kepatuhan & Pelaporan
-          </h2>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-            <DetailItem label="Teregistrasi DFO V2">
-              {submission.dfo_registered
-                ? `Ya — Kode Faskes: ${submission.dfo_code ?? "-"}`
-                : "Belum"}
-            </DetailItem>
-            <DetailItem label="Dokumen PKS dengan Puskesmas">
-              {submission.has_pks
-                ? `Ya — ${programLabels(submission.pks_programs)}`
-                : "Tidak"}
-            </DetailItem>
-            <DetailItem label="Laporan pelaksanaan skrining">
-              {submission.reports_screening
-                ? `Ya — ${programLabels(submission.screening_programs)}`
-                : "Tidak"}
-            </DetailItem>
-            <DetailItem label="Laporan tatalaksana (edukasi/pengobatan/rujukan)">
-              {submission.reports_management
-                ? `Ya — ${programLabels(submission.management_programs)}`
-                : "Tidak"}
-            </DetailItem>
-          </dl>
-        </section>
-      </div>
-
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">Capaian PPN</h2>
-          <p className="text-sm text-slate-600">Total {patients.length} pasien</p>
+      <section className={cn(cardClass, "p-5 sm:p-6 print:p-0")}>
+        <div className="flex items-center justify-between gap-3 text-base font-bold text-slate-900">
+          <h2>Data pasien</h2>
+          <p className="tabular-nums">Jumlah: {patients.length} pasien</p>
         </div>
-
-        {INDICATORS.map((indicator) => {
-          const list = patientsByIndicator.get(indicator.key) ?? [];
-          return (
-            <article
-              key={indicator.key}
-              className="rounded-xl border border-slate-200 bg-white shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-                <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
-                  {indicator.label}
-                </h3>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-700">
-                  {list.length} pasien
-                </span>
-              </div>
-              {list.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-slate-500 sm:px-5">
-                  Tidak ada penderita pada bulan laporan (0).
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="w-12 px-4 py-2 sm:px-5">No</th>
-                        <th className="px-4 py-2">Nama pasien</th>
-                        <th className="px-4 py-2">Umur</th>
-                        <th className="px-4 py-2">Alamat</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {list.map((patient, index) => (
-                        <tr key={patient.id}>
-                          <td className="px-4 py-2.5 tabular-nums text-slate-500 sm:px-5">
-                            {index + 1}
-                          </td>
-                          <td className="px-4 py-2.5 font-medium text-slate-900">
-                            {patient.patient_name}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-slate-700">
-                            {patient.age} {patient.age_unit}
-                          </td>
-                          <td className="px-4 py-2.5 text-slate-700">
-                            {patient.address}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+        <div className="divide-y divide-slate-200">
+          {INDICATORS.map((indicator, indicatorIndex) => {
+            const list = patientsByIndicator.get(indicator.key) ?? [];
+            return (
+              <div key={indicator.key} className="py-4">
+                <div className="flex items-start justify-between gap-4 break-after-avoid">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {indicatorIndex + 1}. {indicator.short}
+                    </h3>
+                    <p className="mt-0.5 text-sm text-slate-600">{indicator.label}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">
+                    {list.length === 0 ? "Tidak ada (0)" : `${list.length} pasien`}
+                  </p>
                 </div>
-              )}
-            </article>
-          );
-        })}
+                {list.length > 0 && (
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full border border-slate-300 text-sm">
+                      <thead className="bg-slate-100 text-left text-slate-800">
+                        <tr>
+                          <th scope="col" className="w-12 px-3 py-2 font-semibold">
+                            No.
+                          </th>
+                          <th scope="col" className="px-3 py-2 font-semibold">
+                            Nama pasien
+                          </th>
+                          <th scope="col" className="px-3 py-2 font-semibold">
+                            Umur
+                          </th>
+                          <th scope="col" className="px-3 py-2 font-semibold">
+                            Alamat
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {list.map((patient, index) => (
+                          <tr key={patient.id} className="align-top">
+                            <td className="px-3 py-2 tabular-nums text-slate-600">
+                              {index + 1}
+                            </td>
+                            <td className="px-3 py-2 font-medium text-slate-900">
+                              {patient.patient_name}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-slate-800">
+                              {patient.age} {patient.age_unit}
+                            </td>
+                            <td className="px-3 py-2 text-slate-800">
+                              {patient.address}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

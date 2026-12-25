@@ -13,7 +13,7 @@ Formulir web bulanan untuk praktik mandiri dokter/bidan/perawat yang berjejaring
 - Laporan dan pasien disimpan dalam satu transaksi database (`submit_report`): berhasil semua atau batal semua.
 - Draf tersimpan otomatis di perangkat (localStorage); identitas praktik di-prefill dari kiriman sebelumnya di perangkat yang sama.
 - Anti-duplikat: kombinasi nama praktik (case-insensitive) + periode unik. Revisi dilakukan admin (hapus laporan lama, praktik kirim ulang).
-- Admin `/admin`: login Supabase Auth, rekap jumlah per indikator, filter bulan/tahun/pencarian, detail pasien, hapus laporan, export Excel 2 sheet (`Rekap` dan `Detail Pasien`).
+- Admin `/admin`: login Supabase Auth, rekap per bulan (default bulan berjalan) dengan pemilih periode, tren 12 bulan, jumlah per indikator, pencarian, detail pasien, hapus laporan, export Excel 2 sheet (`Rekap` dan `Detail Pasien`).
 - Keamanan: semua akses database lewat server memakai `service_role`. RLS aktif tanpa policy, sehingga anon/authenticated key tidak bisa membaca/menulis tabel langsung. Tidak ada env `NEXT_PUBLIC_` yang diekspos ke browser.
 
 ## Setup lokal
@@ -49,8 +49,8 @@ Formulir web bulanan untuk praktik mandiri dokter/bidan/perawat yang berjejaring
 | `app/page.tsx` | Form publik |
 | `app/api/submissions/route.ts` | `POST` kiriman form (validasi Zod + insert) |
 | `app/admin/login/page.tsx` | Login admin |
-| `app/admin/(panel)/page.tsx` | Rekap, filter, aksi hapus |
-| `app/admin/(panel)/submissions/[id]/page.tsx` | Detail laporan + daftar pasien |
+| `app/admin/(panel)/page.tsx` | Rekap per periode, tren bulanan, unduh Excel |
+| `app/admin/(panel)/submissions/[id]/page.tsx` | Detail laporan (bisa dicetak) + hapus laporan |
 | `app/api/admin/export/route.ts` | Export Excel |
 | `components/form/FormMou.tsx` | Form 4 langkah (client component) |
 | `components/form/IndicatorCard.tsx` | Isian pasien per indikator |
