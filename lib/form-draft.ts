@@ -9,6 +9,7 @@ import {
   type IndicatorKey,
   type ProgramKey,
 } from "./form-definition";
+import { PROVINCES, citiesOf } from "./regions";
 
 export type DfoStatus = "ya" | "belum";
 export type YesNo = "ya" | "tidak";
@@ -115,15 +116,22 @@ function sanitizePrograms(value: unknown): ProgramKey[] {
   return value.filter((item): item is ProgramKey => typeof item === "string" && valid.has(item));
 }
 
+// Hanya angka, dengan tanda + di depan untuk kode negara.
+export function cleanPhone(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 15);
+  return value.trimStart().startsWith("+") ? `+${digits}` : digits;
+}
+
 function sanitizeIdentity(raw: unknown): IdentityDraft {
   const source = asRecord(raw) ?? {};
   const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const province = oneOf(source.province, PROVINCES);
   return {
     respondentName: text(source.respondentName),
-    phone: text(source.phone),
+    phone: cleanPhone(text(source.phone)),
     position: text(source.position),
-    province: text(source.province),
-    city: text(source.city),
+    province,
+    city: oneOf(source.city, citiesOf(province)),
     facilityType: oneOf(source.facilityType, FACILITY_TYPE_KEYS),
     facilityTypeOther: text(source.facilityTypeOther),
     facilityName: text(source.facilityName),

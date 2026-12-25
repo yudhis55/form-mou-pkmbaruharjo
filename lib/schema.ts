@@ -4,6 +4,7 @@ import {
   FACILITY_TYPE_KEYS,
   PROGRAM_KEYS,
 } from "./form-definition";
+import { citiesOf } from "./regions";
 
 const requiredText = (max: number, requiredMessage: string) =>
   z
@@ -62,6 +63,8 @@ const programArraySchema = z
   .refine((items) => new Set(items).size === items.length, "Program tidak boleh duplikat.");
 
 type ConditionalFields = {
+  province: string;
+  city: string;
   facilityType?: string;
   facilityTypeOther: string;
   dfoRegistered?: boolean;
@@ -80,6 +83,9 @@ function conditionalIssues(data: ConditionalFields) {
     if (invalid) issues.push({ path, message });
   };
 
+  const cities = citiesOf(data.province.trim());
+  check(cities.length === 0, "province", "Pilih provinsi dari daftar.");
+  check(!cities.includes(data.city.trim()), "city", "Pilih kab/kota dari daftar.");
   check(
     data.facilityType === "lainnya" && data.facilityTypeOther.trim() === "",
     "facilityTypeOther",
@@ -143,8 +149,8 @@ export const submissionSchema = z
     respondentName: requiredText(150, "Nama wajib diisi."),
     phone: phoneSchema,
     position: requiredText(100, "Jabatan wajib diisi."),
-    province: requiredText(100, "Provinsi wajib diisi."),
-    city: requiredText(100, "Kab/Kota wajib diisi."),
+    province: requiredText(100, "Pilih provinsi."),
+    city: requiredText(100, "Pilih kab/kota."),
     facilityType: z.enum(FACILITY_TYPE_KEYS, { error: "Pilih jenis FPKTP." }),
     facilityTypeOther: z.string().trim().max(150, "Terlalu panjang (maksimal 150 karakter).").optional().default(""),
     facilityName: requiredText(200, "Nama klinik/praktik wajib diisi."),

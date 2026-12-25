@@ -14,12 +14,12 @@ import {
   MONTH_NAMES,
   POSITION_SUGGESTIONS,
   PROGRAM_OPTIONS,
-  PROVINCES,
   periodLabel,
   type IndicatorKey,
   type ProgramKey,
 } from "@/lib/form-definition";
 import {
+  cleanPhone,
   clearDraft,
   clearIdentity,
   createEmptyDraft,
@@ -36,10 +36,11 @@ import {
   type PatientDraft,
   type YesNo,
 } from "@/lib/form-draft";
+import { PROVINCES, citiesOf } from "@/lib/regions";
 import { draftFieldErrors, submissionSchema } from "@/lib/schema";
 import { cn, primaryButtonClass, secondaryButtonClass, cardClass } from "@/lib/ui";
 import { CheckboxGroup, Field, RadioGroup, SelectInput, TextInput } from "./fields";
-import { FormIntro } from "./FormIntro";
+import { FormIntro, StepBanner } from "./FormIntro";
 import { IndicatorCard } from "./IndicatorCard";
 import { ReviewStep } from "./ReviewStep";
 
@@ -544,13 +545,7 @@ export function FormMou() {
         {step === 0 ? (
           <FormIntro headingRef={headingRef} />
         ) : (
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-2xl font-bold text-slate-900 outline-none"
-          >
-            {STEPS[step]}
-          </h1>
+          <StepBanner headingRef={headingRef} title={STEPS[step]} />
         )}
 
         <form
@@ -655,7 +650,9 @@ export function FormMou() {
                       type="tel"
                       inputMode="tel"
                       value={draft.phone}
-                      onChange={(event) => update("phone", event.target.value)}
+                      onChange={(event) =>
+                        update("phone", cleanPhone(event.target.value))
+                      }
                       error={errorFor("phone")}
                       autoComplete="tel"
                       placeholder="Contoh: 081234567890"
@@ -674,7 +671,7 @@ export function FormMou() {
                       value={draft.position}
                       onChange={(event) => update("position", event.target.value)}
                       error={errorFor("position")}
-                      placeholder="Contoh: Dokter / Bidan / Perawat"
+                      placeholder="Contoh: Dokter"
                     />
                   </Field>
                   <Field
@@ -683,14 +680,25 @@ export function FormMou() {
                     required
                     error={errorFor("province")}
                   >
-                    <TextInput
+                    <SelectInput
                       id="province"
-                      list="province-list"
                       value={draft.province}
-                      onChange={(event) => update("province", event.target.value)}
+                      onChange={(event) =>
+                        setDraft((previous) => ({
+                          ...previous,
+                          province: event.target.value,
+                          city: "",
+                        }))
+                      }
                       error={errorFor("province")}
-                      placeholder="Contoh: Jawa Timur"
-                    />
+                    >
+                      <option value="" disabled>
+                        Pilih provinsi
+                      </option>
+                      {PROVINCES.map((province) => (
+                        <option key={province}>{province}</option>
+                      ))}
+                    </SelectInput>
                   </Field>
                   <Field
                     label="Kab/Kota praktik"
@@ -698,13 +706,20 @@ export function FormMou() {
                     required
                     error={errorFor("city")}
                   >
-                    <TextInput
+                    <SelectInput
                       id="city"
                       value={draft.city}
+                      disabled={!draft.province}
                       onChange={(event) => update("city", event.target.value)}
                       error={errorFor("city")}
-                      placeholder="Contoh: Kabupaten Ponorogo"
-                    />
+                    >
+                      <option value="" disabled>
+                        {draft.province ? "Pilih kab/kota" : "Pilih provinsi dulu"}
+                      </option>
+                      {citiesOf(draft.province).map((city) => (
+                        <option key={city}>{city}</option>
+                      ))}
+                    </SelectInput>
                   </Field>
                 </div>
               </FormSection>
@@ -991,11 +1006,6 @@ export function FormMou() {
           <datalist id="position-suggestions">
             {POSITION_SUGGESTIONS.map((position) => (
               <option key={position} value={position} />
-            ))}
-          </datalist>
-          <datalist id="province-list">
-            {PROVINCES.map((province) => (
-              <option key={province} value={province} />
             ))}
           </datalist>
         </form>

@@ -27,6 +27,30 @@ function HexagonPattern() {
   );
 }
 
+export function StepBanner({
+  headingRef,
+  title,
+}: {
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  title: string;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-brand-900 to-brand-700">
+      <HexagonPattern />
+      <div className="relative flex items-center gap-4 px-5 py-4 sm:px-6">
+        <Logo className="h-12 w-auto shrink-0" />
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-xl font-bold text-white outline-none sm:text-2xl"
+        >
+          {title}
+        </h1>
+      </div>
+    </div>
+  );
+}
+
 export function FormIntro({
   headingRef,
 }: {
